@@ -23,7 +23,7 @@ jobs:
       - name: Build the installer and portable zip
         run: powershell -NoProfile -ExecutionPolicy Bypass -File build\build-release.ps1 -SkipTests
       - name: Install the MSI, run the app, and remove the MSI while it runs
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File build	est-installer.ps1
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File build\test-installer.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: release-files
