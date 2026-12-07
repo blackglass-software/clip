@@ -116,7 +116,12 @@ internal sealed class TrayApp : ApplicationContext
 
                 break;
             case ClipboardRead.Excluded:
-                EventLog.Write("A copy was left out of the history because the program that made it asked for that.");
+                EventLog.Write(
+                    source is null
+                        ? "A copy was left out of the history because the program that made it asked for that."
+                        : $"A copy from {source} was left out of the history because the program asked for that.",
+                    EventLog.Information,
+                    context: source ?? string.Empty);
                 break;
             case ClipboardRead.Busy:
                 EventLog.Write("The clipboard was in use by another program and could not be read.", EventLog.Warning);

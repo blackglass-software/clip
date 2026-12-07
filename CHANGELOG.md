@@ -2,6 +2,10 @@
 
 All notable changes to Blackglass Clip are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- When a copy is left out of the history because its program asked for that, the log now names the program.
+
 ## 0.1.0
 
 The first release.
