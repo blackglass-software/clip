@@ -1,0 +1,338 @@
+using System.Reflection;
+using Blackglass.Clip.Core;
+
+namespace Blackglass.Clip;
+
+/// <summary>The icon in the notification area, its menu, and everything the menu does.</summary>
+internal sealed class TrayApp : ApplicationContext
+{
+    private const int PlainTextHotkeyId = 1;
+    private const int TypeHotkeyId = 2;
+    private const int TypeDelaySeconds = 3;
+
+    private readonly Settings _settings = Settings.Load();
+    private readonly ClipHistory _history;
+    private readonly ClipboardWatcher _watcher = new();
+    private readonly NotifyIcon _icon;
+    private readonly ContextMenuStrip _menu = new();
+    private readonly System.Windows.Forms.Timer _settle = new() { Interval = 60 };
+    private readonly System.Windows.Forms.Timer _typeDelay = new() { Interval = TypeDelaySeconds * 1000 };
+    private SettingsForm? _settingsForm;
+    private bool _paused;
+    private bool _typing;
+
+    public TrayApp()
+    {
+        _history = new ClipHistory(_settings.HistorySize);
+
+        using (Stream stream = typeof(TrayApp).Assembly.GetManifestResourceStream("app.ico")!)
+        {
+            _icon = new NotifyIcon
+            {
+                Icon = new Icon(stream, SystemInformation.SmallIconSize),
+                Text = "Blackglass Clip",
+                ContextMenuStrip = _menu,
+                Visible = true,
+            };
+        }
+
+        _menu.Opening += (_, _) => BuildMenu();
+        _icon.MouseUp += OnIconMouseUp;
+        _watcher.ClipboardChanged += (_, _) => { _settle.Stop(); _settle.Start(); };
+        _watcher.HotkeyPressed += OnHotkeyPressed;
+        _settle.Tick += (_, _) => { _settle.Stop(); Capture(); };
+        _typeDelay.Tick += (_, _) => { _typeDelay.Stop(); TypeClipboard(); };
+
+        BuildMenu();
+        ApplyHotkeys(announceFailures: true);
+        Capture();
+        EventLog.DeleteOldFiles();
+        EventLog.Write($"Started, version {AppVersion}.");
+    }
+
+    public static string AppVersion =>
+        typeof(TrayApp).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _icon.Visible = false;
+            _icon.Dispose();
+            _menu.Dispose();
+            _settle.Dispose();
+            _typeDelay.Dispose();
+            _watcher.Dispose();
+            _settingsForm?.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    /// <summary>A left click opens the same menu as a right click.</summary>
+    private void OnIconMouseUp(object? sender, MouseEventArgs e)
+    {
+        if (e.Button == MouseButtons.Left)
+        {
+            typeof(NotifyIcon).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(_icon, null);
+        }
+    }
+
+    private void OnHotkeyPressed(object? sender, int id)
+    {
+        if (id == PlainTextHotkeyId)
+        {
+            if (MakePlainText() && _settings.PasteAfterPlainText)
+            {
+                _ = KeyboardTyper.PasteAsync();
+            }
+        }
+        else if (id == TypeHotkeyId)
+        {
+            TypeClipboard();
+        }
+    }
+
+    /// <summary>Reads what was just copied into the history.</summary>
+    private void Capture()
+    {
+        if (_paused)
+        {
+            return;
+        }
+
+        switch (NativeClipboard.Read(_watcher.Handle, out ClipEntry? entry))
+        {
+            case ClipboardRead.Entry:
+                _history.Add(entry!);
+                break;
+            case ClipboardRead.Excluded:
+                EventLog.Write("A copy was left out of the history because the program that made it asked for that.");
+                break;
+            case ClipboardRead.Busy:
+                EventLog.Write("The clipboard was in use by another program and could not be read.", EventLog.Warning);
+                break;
+        }
+    }
+
+    private void BuildMenu()
+    {
+        // Disposing an item also removes it from the menu, so take them from the end.
+        for (int i = _menu.Items.Count - 1; i >= 0; i--)
+        {
+            _menu.Items[i].Dispose();
+        }
+
+        IReadOnlyList<ClipEntry> entries = _history.Entries;
+        if (entries.Count == 0)
+        {
+            _menu.Items.Add(new ToolStripMenuItem("Nothing copied yet") { Enabled = false });
+        }
+
+        for (int i = 0; i < entries.Count; i++)
+        {
+            ClipEntry entry = entries[i];
+            string label = $"{i + 1})  {entry.Label.Replace("&", "&&", StringComparison.Ordinal)}";
+            _menu.Items.Add(new ToolStripMenuItem(label, null, (_, _) => Restore(entry)) { Checked = i == 0 && IsOnClipboard(entry) });
+        }
+
+        _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add(Item("Make plain text", () => MakePlainText(), _settings.PlainTextHotkey));
+
+        var changeCase = new ToolStripMenuItem("Change case");
+        changeCase.DropDownItems.Add(Item("lower case", () => Change(TextActions.ToLower)));
+        changeCase.DropDownItems.Add(Item("UPPER CASE", () => Change(TextActions.ToUpper)));
+        changeCase.DropDownItems.Add(Item("Proper Case", () => Change(TextActions.ToProper)));
+        _menu.Items.Add(changeCase);
+
+        var cleanUp = new ToolStripMenuItem("Clean up");
+        cleanUp.DropDownItems.Add(Item("SharePoint or Teams link", CleanSharePointLink));
+        cleanUp.DropDownItems.Add(Item("Safe Links address", UnwrapSafeLink));
+        cleanUp.DropDownItems.Add(Item("Dashes to hyphens", () => Change(TextActions.DashesToHyphens)));
+        _menu.Items.Add(cleanUp);
+
+        _menu.Items.Add(Item($"Type the clipboard in {TypeDelaySeconds} seconds", StartTypeDelay, _settings.TypeHotkey));
+
+        _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add(new ToolStripMenuItem("Clear history", null, (_, _) => _history.Clear()) { Enabled = entries.Count > 0 });
+        _menu.Items.Add(new ToolStripMenuItem("Pause history", null, (_, _) => TogglePause()) { Checked = _paused });
+        _menu.Items.Add(Item("Settings...", ShowSettings));
+        _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add(Item("Exit", ExitThread));
+    }
+
+    private static ToolStripMenuItem Item(string text, Action action, string? shortcut = null)
+    {
+        return new ToolStripMenuItem(text, null, (_, _) => action())
+        {
+            ShortcutKeyDisplayString = string.IsNullOrEmpty(shortcut) ? null : shortcut,
+        };
+    }
+
+    private bool IsOnClipboard(ClipEntry entry)
+    {
+        return !entry.IsImage && string.Equals(NativeClipboard.ReadCurrentText(_watcher.Handle), entry.Text, StringComparison.Ordinal);
+    }
+
+    private void Restore(ClipEntry entry)
+    {
+        bool done = entry.IsImage
+            ? NativeClipboard.SetImage(_watcher.Handle, entry.Image.Span)
+            : NativeClipboard.SetText(_watcher.Handle, entry.Text!);
+        if (!done)
+        {
+            Tell("The clipboard is in use by another program. Try again in a moment.");
+        }
+    }
+
+    /// <summary>Puts the clipboard's text back as plain text only, which drops fonts, colours and links.</summary>
+    private bool MakePlainText()
+    {
+        string? text = NativeClipboard.ReadCurrentText(_watcher.Handle);
+        if (string.IsNullOrEmpty(text))
+        {
+            Tell("There is no text on the clipboard.");
+            return false;
+        }
+
+        return NativeClipboard.SetText(_watcher.Handle, text);
+    }
+
+    private void Change(Func<string, string> change)
+    {
+        string? text = NativeClipboard.ReadCurrentText(_watcher.Handle);
+        if (string.IsNullOrEmpty(text))
+        {
+            Tell("There is no text on the clipboard.");
+            return;
+        }
+
+        NativeClipboard.SetText(_watcher.Handle, change(text));
+    }
+
+    private void CleanSharePointLink()
+    {
+        string text = NativeClipboard.ReadCurrentText(_watcher.Handle) ?? string.Empty;
+        if (TextActions.TryCleanSharePointLink(text, out string cleaned))
+        {
+            NativeClipboard.SetText(_watcher.Handle, cleaned);
+        }
+        else
+        {
+            Tell("The clipboard does not hold a SharePoint link.");
+        }
+    }
+
+    private void UnwrapSafeLink()
+    {
+        string text = NativeClipboard.ReadCurrentText(_watcher.Handle) ?? string.Empty;
+        if (TextActions.TryUnwrapSafeLink(text, out string unwrapped))
+        {
+            NativeClipboard.SetText(_watcher.Handle, unwrapped);
+        }
+        else
+        {
+            Tell("The clipboard does not hold a Safe Links address.");
+        }
+    }
+
+    /// <summary>From the menu, typing waits a few seconds so the window to type into can be clicked first.</summary>
+    private void StartTypeDelay()
+    {
+        if (string.IsNullOrEmpty(NativeClipboard.ReadCurrentText(_watcher.Handle)))
+        {
+            Tell("There is no text on the clipboard.");
+            return;
+        }
+
+        Tell($"Click where the text should go. Typing starts in {TypeDelaySeconds} seconds. Press Esc to stop it.");
+        _typeDelay.Stop();
+        _typeDelay.Start();
+    }
+
+    private async void TypeClipboard()
+    {
+        string? text = NativeClipboard.ReadCurrentText(_watcher.Handle);
+        if (_typing || string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        _typing = true;
+        try
+        {
+            bool finished = await KeyboardTyper.TypeAsync(text);
+            EventLog.Write(finished ? $"Typed {text.Length} characters." : "Typing was stopped with Esc.");
+        }
+        finally
+        {
+            _typing = false;
+        }
+    }
+
+    private void TogglePause()
+    {
+        _paused = !_paused;
+        _icon.Text = _paused ? "Blackglass Clip (paused)" : "Blackglass Clip";
+        EventLog.Write(_paused ? "History paused." : "History resumed.");
+    }
+
+    private void ShowSettings()
+    {
+        if (_settingsForm is not null)
+        {
+            _settingsForm.Activate();
+            return;
+        }
+
+        // The hotkeys are let go while the window is open, so that pressing one there sets it
+        // instead of firing it.
+        _watcher.SetHotkey(PlainTextHotkeyId, null);
+        _watcher.SetHotkey(TypeHotkeyId, null);
+
+        _settingsForm = new SettingsForm(_settings);
+        _settingsForm.FormClosed += (_, _) =>
+        {
+            if (_settingsForm.DialogResult == DialogResult.OK)
+            {
+                _settings.Save();
+                _history.Capacity = _settings.HistorySize;
+            }
+
+            _settingsForm.Dispose();
+            _settingsForm = null;
+            ApplyHotkeys(announceFailures: true);
+        };
+        _settingsForm.Show();
+        _settingsForm.Activate();
+    }
+
+    private void ApplyHotkeys(bool announceFailures)
+    {
+        var failed = new List<string>();
+        if (!_watcher.SetHotkey(PlainTextHotkeyId, Hotkey.Parse(_settings.PlainTextHotkey)))
+        {
+            failed.Add(_settings.PlainTextHotkey);
+        }
+
+        if (!_watcher.SetHotkey(TypeHotkeyId, Hotkey.Parse(_settings.TypeHotkey)))
+        {
+            failed.Add(_settings.TypeHotkey);
+        }
+
+        if (failed.Count > 0)
+        {
+            string keys = string.Join(" and ", failed);
+            EventLog.Write($"Could not register {keys}: already in use.", EventLog.Warning);
+            if (announceFailures)
+            {
+                Tell($"{keys} is already used by another program. Choose a different hotkey in Settings.");
+            }
+        }
+    }
+
+    private void Tell(string message)
+    {
+        _icon.ShowBalloonTip(4000, "Blackglass Clip", message, ToolTipIcon.None);
+    }
+}

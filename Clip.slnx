@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Blackglass.Clip.Core/Blackglass.Clip.Core.csproj" />
+    <Project Path="src/Blackglass.Clip/Blackglass.Clip.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Blackglass.Clip.Core.Tests/Blackglass.Clip.Core.Tests.csproj" />
+    <Project Path="tests/Blackglass.Clip.Tests/Blackglass.Clip.Tests.csproj" />
+  </Folder>
+</Solution>

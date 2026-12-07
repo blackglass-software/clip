@@ -1,0 +1,152 @@
+using Blackglass.Clip.Core;
+
+namespace Blackglass.Clip;
+
+/// <summary>The settings window. Its choices are written into the settings object when OK is pressed.</summary>
+internal sealed class SettingsForm : Form
+{
+    private readonly Settings _settings;
+    private readonly NumericUpDown _historySize = new() { Minimum = ClipHistory.MinCapacity, Maximum = ClipHistory.MaxCapacity, Width = 70 };
+    private readonly HotkeyBox _plainTextHotkey = new();
+    private readonly HotkeyBox _typeHotkey = new();
+    private readonly CheckBox _pasteAfter = new() { Text = "Paste straight after making plain text with the hotkey", AutoSize = true };
+    private readonly CheckBox _startAtSignIn = new() { Text = "Start Blackglass Clip when I sign in", AutoSize = true };
+
+    public SettingsForm(Settings settings)
+    {
+        _settings = settings;
+
+        Text = "Blackglass Clip settings";
+        Font = SystemFonts.MessageBoxFont ?? Font;
+        AutoScaleMode = AutoScaleMode.Dpi;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        ShowInTaskbar = true;
+        StartPosition = FormStartPosition.CenterScreen;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        Padding = new Padding(14);
+        Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
+
+        var layout = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 2, Dock = DockStyle.Fill };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        AddRow(layout, "Copies kept in the history:", _historySize);
+        AddRow(layout, "Hotkey to make plain text:", _plainTextHotkey);
+        AddRow(layout, "Hotkey to type the clipboard:", _typeHotkey);
+
+        var hint = new Label
+        {
+            Text = "Click a hotkey box and press the keys, with Ctrl or Alt. Backspace clears it.",
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(3, 2, 3, 10),
+        };
+        layout.Controls.Add(hint);
+        layout.SetColumnSpan(hint, 2);
+
+        _pasteAfter.Margin = new Padding(3, 3, 3, 6);
+        layout.Controls.Add(_pasteAfter);
+        layout.SetColumnSpan(_pasteAfter, 2);
+        layout.Controls.Add(_startAtSignIn);
+        layout.SetColumnSpan(_startAtSignIn, 2);
+
+        var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true, MinimumSize = new Size(86, 0) };
+        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true, MinimumSize = new Size(86, 0) };
+        ok.Click += (_, _) => { Apply(); Close(); };
+        cancel.Click += (_, _) => Close();
+
+        var version = new Label { Text = $"Version {TrayApp.AppVersion}", AutoSize = true, ForeColor = SystemColors.GrayText, Anchor = AnchorStyles.Left };
+        var buttons = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Anchor = AnchorStyles.Right, Margin = new Padding(0, 14, 0, 0) };
+        buttons.Controls.Add(cancel);
+        buttons.Controls.Add(ok);
+        version.Margin = new Padding(3, 20, 3, 0);
+        layout.Controls.Add(version);
+        layout.Controls.Add(buttons);
+
+        Controls.Add(layout);
+        AcceptButton = ok;
+        CancelButton = cancel;
+
+        _historySize.Value = settings.HistorySize;
+        _plainTextHotkey.Hotkey = Hotkey.Parse(settings.PlainTextHotkey);
+        _typeHotkey.Hotkey = Hotkey.Parse(settings.TypeHotkey);
+        _pasteAfter.Checked = settings.PasteAfterPlainText;
+        _startAtSignIn.Checked = StartupRegistration.IsEnabled;
+    }
+
+    private static void AddRow(TableLayoutPanel layout, string label, Control control)
+    {
+        layout.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 6, 12, 6) });
+        control.Anchor = AnchorStyles.Left;
+        layout.Controls.Add(control);
+    }
+
+    private void Apply()
+    {
+        _settings.HistorySize = (int)_historySize.Value;
+        _settings.PlainTextHotkey = _plainTextHotkey.Hotkey?.ToString() ?? string.Empty;
+        _settings.TypeHotkey = _typeHotkey.Hotkey?.ToString() ?? string.Empty;
+        _settings.PasteAfterPlainText = _pasteAfter.Checked;
+        if (_settings.TypeHotkey.Length > 0 && _settings.TypeHotkey == _settings.PlainTextHotkey)
+        {
+            _settings.TypeHotkey = string.Empty;
+        }
+
+        StartupRegistration.Set(_startAtSignIn.Checked);
+        DialogResult = DialogResult.OK;
+    }
+
+    /// <summary>A box that shows a hotkey and takes a new one from the next keys pressed in it.</summary>
+    private sealed class HotkeyBox : TextBox
+    {
+        private Hotkey? _hotkey;
+
+        public HotkeyBox()
+        {
+            ReadOnly = true;
+            Width = 170;
+            ShortcutsEnabled = false;
+            Show(null);
+        }
+
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public Hotkey? Hotkey
+        {
+            get => _hotkey;
+            set => Show(value);
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            Keys key = keyData & Keys.KeyCode;
+            if (keyData is Keys.Tab or (Keys.Tab | Keys.Shift) or Keys.Enter or Keys.Escape)
+            {
+                return base.ProcessCmdKey(ref msg, keyData);
+            }
+
+            if (keyData is Keys.Back or Keys.Delete)
+            {
+                Show(null);
+            }
+            else if (Clip.Hotkey.FromKeyData(keyData) is { } pressed)
+            {
+                Show(pressed);
+            }
+            else if (key is not (Keys.ControlKey or Keys.Menu or Keys.ShiftKey))
+            {
+                System.Media.SystemSounds.Beep.Play();
+            }
+
+            return true;
+        }
+
+        private void Show(Hotkey? hotkey)
+        {
+            _hotkey = hotkey;
+            Text = hotkey?.ToString() ?? "None";
+        }
+    }
+}

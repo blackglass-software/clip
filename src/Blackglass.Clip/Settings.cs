@@ -1,0 +1,63 @@
+using System.Text.Json;
+using Blackglass.Clip.Core;
+
+namespace Blackglass.Clip;
+
+/// <summary>
+/// The user's choices. Loading never fails: a missing or damaged file simply gives the defaults,
+/// so bad settings can never stop the app starting. The clipboard history itself is never saved.
+/// </summary>
+internal sealed class Settings
+{
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    /// <summary>How many copies the history keeps.</summary>
+    public int HistorySize { get; set; } = ClipHistory.DefaultCapacity;
+
+    /// <summary>The hotkey that turns the clipboard into plain text, such as "Ctrl+Alt+V". Empty for none.</summary>
+    public string PlainTextHotkey { get; set; } = string.Empty;
+
+    /// <summary>True to paste straight after the plain text hotkey, so one press does both.</summary>
+    public bool PasteAfterPlainText { get; set; }
+
+    /// <summary>The hotkey that types the clipboard as key presses. Empty for none.</summary>
+    public string TypeHotkey { get; set; } = string.Empty;
+
+    public static string Folder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Blackglass",
+        "Clip");
+
+    private static string FilePath => Path.Combine(Folder, "settings.json");
+
+    public static Settings Load()
+    {
+        Settings settings;
+        try
+        {
+            settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            settings = new Settings();
+        }
+
+        settings.HistorySize = Math.Clamp(settings.HistorySize, ClipHistory.MinCapacity, ClipHistory.MaxCapacity);
+        settings.PlainTextHotkey ??= string.Empty;
+        settings.TypeHotkey ??= string.Empty;
+        return settings;
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            EventLog.Write($"The settings could not be saved: {e.Message}", EventLog.Warning);
+        }
+    }
+}
