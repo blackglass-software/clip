@@ -37,6 +37,7 @@ internal sealed class TrayApp : ApplicationContext
         }
 
         _menu.Opening += (_, _) => BuildMenu();
+        _menu.Opened += (_, _) => KeepMenuOffTheTaskbar();
         _icon.MouseUp += OnIconMouseUp;
         _watcher.ClipboardChanged += (_, _) => { _settle.Stop(); _settle.Start(); };
         _watcher.HotkeyPressed += OnHotkeyPressed;
@@ -75,6 +76,22 @@ internal sealed class TrayApp : ApplicationContext
         if (e.Button == MouseButtons.Left)
         {
             typeof(NotifyIcon).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(_icon, null);
+        }
+    }
+
+    /// <summary>
+    /// Windows Forms places the menu at the pointer, which for an icon on the taskbar puts the menu
+    /// over the taskbar. This moves it into the part of the screen the taskbar does not use.
+    /// </summary>
+    private void KeepMenuOffTheTaskbar()
+    {
+        Rectangle area = Screen.FromPoint(Cursor.Position).WorkingArea;
+        Rectangle bounds = _menu.Bounds;
+        int x = Math.Clamp(bounds.X, area.Left, Math.Max(area.Left, area.Right - bounds.Width));
+        int y = Math.Clamp(bounds.Y, area.Top, Math.Max(area.Top, area.Bottom - bounds.Height));
+        if (x != bounds.X || y != bounds.Y)
+        {
+            _menu.Location = new Point(x, y);
         }
     }
 

@@ -4,7 +4,7 @@ A small clipboard tool for Windows that lives in the notification area: a histor
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/clip-menu-dark.png">
-  <img alt="The Blackglass Clip menu, with six earlier copies above the clean-up actions" src="docs/images/clip-menu-light.png">
+  <img alt="The Blackglass Clip menu open above the taskbar, with six earlier copies above the clean-up actions" src="docs/images/clip-menu-light.png">
 </picture>
 
 > **Status: pre-release.** The app works and is tested, but there is no published release yet and the builds are not yet code signed.
@@ -41,6 +41,11 @@ Windows has its own clipboard history, and it is good. Clip is for what it does 
 | Set hotkeys | Settings, click a hotkey box and press the keys. There are none until you choose them, so Clip never takes a key another program uses. |
 | Type into a console | Choose "Type the clipboard", click where the text should go, and wait three seconds. Or give it a hotkey. |
 | Start with Windows | Tick "Start Blackglass Clip when I sign in" in Settings. |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/clip-settings-dark.png">
+  <img alt="The Blackglass Clip settings window" src="docs/images/clip-settings-light.png">
+</picture>
 
 ## Installing
 

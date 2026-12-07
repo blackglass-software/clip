@@ -4,6 +4,7 @@ All notable changes to Blackglass Clip are recorded here. Versions follow [Seman
 
 ## Unreleased
 
+- The menu now opens above the taskbar instead of over it.
 - When a copy is left out of the history because its program asked for that, the log now names the program.
 
 ## 0.1.0
