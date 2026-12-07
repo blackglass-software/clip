@@ -3,8 +3,8 @@ using System.Globalization;
 namespace Blackglass.Clip;
 
 /// <summary>
-/// A small log of what the app did, one file per day, in the CMTrace format. It records events
-/// only. What was copied is never written to it, because copies include passwords.
+/// The app's log, one file per day, in the CMTrace format. It always records what the app did.
+/// It records what was copied only when the user has switched that on in Settings.
 /// </summary>
 internal static class EventLog
 {
@@ -12,17 +12,19 @@ internal static class EventLog
     public const int Warning = 2;
     public const int Error = 3;
 
-    private const int DaysKept = 14;
+    /// <summary>The component given to entries that hold copied text, so they can be filtered.</summary>
+    public const string CopyComponent = "Copy";
+
     private static readonly Lock Gate = new();
 
     public static string Folder => Path.Combine(Settings.Folder, "Logs");
 
-    public static void Write(string message, int type = Information)
+    public static void Write(string message, int type = Information, string component = "Clip", string context = "")
     {
         DateTime now = DateTime.Now;
         string line = string.Create(
             CultureInfo.InvariantCulture,
-            $"<![LOG[{message}]LOG]!><time=\"{now:HH:mm:ss.fff}+000\" date=\"{now:MM-dd-yyyy}\" component=\"Clip\" context=\"\" type=\"{type}\" thread=\"{Environment.CurrentManagedThreadId}\" file=\"\">");
+            $"<![LOG[{message}]LOG]!><time=\"{now:HH:mm:ss.fff}+000\" date=\"{now:MM-dd-yyyy}\" component=\"{component}\" context=\"{context.Replace('"', '\'')}\" type=\"{type}\" thread=\"{Environment.CurrentManagedThreadId}\" file=\"\">");
         try
         {
             lock (Gate)
@@ -37,13 +39,13 @@ internal static class EventLog
         }
     }
 
-    public static void DeleteOldFiles()
+    public static void DeleteFilesOlderThan(int days)
     {
         try
         {
             foreach (string file in Directory.EnumerateFiles(Folder, "Clip-*.log"))
             {
-                if (File.GetLastWriteTime(file) < DateTime.Now.AddDays(-DaysKept))
+                if (File.GetLastWriteTime(file) < DateTime.Now.AddDays(-days))
                 {
                     File.Delete(file);
                 }

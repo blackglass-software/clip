@@ -40,13 +40,13 @@ internal sealed class TrayApp : ApplicationContext
         _icon.MouseUp += OnIconMouseUp;
         _watcher.ClipboardChanged += (_, _) => { _settle.Stop(); _settle.Start(); };
         _watcher.HotkeyPressed += OnHotkeyPressed;
-        _settle.Tick += (_, _) => { _settle.Stop(); Capture(); };
+        _settle.Tick += (_, _) => { _settle.Stop(); Capture(log: true); };
         _typeDelay.Tick += (_, _) => { _typeDelay.Stop(); TypeClipboard(); };
 
         BuildMenu();
         ApplyHotkeys(announceFailures: true);
-        Capture();
-        EventLog.DeleteOldFiles();
+        Capture(log: false);
+        EventLog.DeleteFilesOlderThan(_settings.LogDaysKept);
         EventLog.Write($"Started, version {AppVersion}.");
     }
 
@@ -93,18 +93,27 @@ internal sealed class TrayApp : ApplicationContext
         }
     }
 
-    /// <summary>Reads what was just copied into the history.</summary>
-    private void Capture()
+    /// <summary>
+    /// Reads what is on the clipboard into the history. What was already there when the app
+    /// started is not logged: it was copied before the app was watching.
+    /// </summary>
+    private void Capture(bool log)
     {
         if (_paused)
         {
             return;
         }
 
+        string? source = SourceProgram(out bool fromThisApp);
         switch (NativeClipboard.Read(_watcher.Handle, out ClipEntry? entry))
         {
             case ClipboardRead.Entry:
                 _history.Add(entry!);
+                if (log)
+                {
+                    LogCopy(entry!, source, fromThisApp);
+                }
+
                 break;
             case ClipboardRead.Excluded:
                 EventLog.Write("A copy was left out of the history because the program that made it asked for that.");
@@ -112,6 +121,43 @@ internal sealed class TrayApp : ApplicationContext
             case ClipboardRead.Busy:
                 EventLog.Write("The clipboard was in use by another program and could not be read.", EventLog.Warning);
                 break;
+        }
+    }
+
+    /// <summary>
+    /// Writes the copy to the log, if the user has switched that on. What this app put on the
+    /// clipboard itself is left out, as is anything from a program on the user's never-log list.
+    /// </summary>
+    private void LogCopy(ClipEntry entry, string? source, bool fromThisApp)
+    {
+        if (!_settings.LogCopiedText || fromThisApp || CopyLog.IsListed(_settings.NeverLogPrograms, source))
+        {
+            return;
+        }
+
+        string content = entry.IsImage ? entry.Label : CopyLog.Prepare(entry.Text!);
+        EventLog.Write(content, EventLog.Information, EventLog.CopyComponent, source ?? string.Empty);
+    }
+
+    /// <summary>The name of the program that put the current content on the clipboard, when Windows knows it.</summary>
+    private static string? SourceProgram(out bool fromThisApp)
+    {
+        fromThisApp = false;
+        nint owner = NativeMethods.GetClipboardOwner();
+        if (owner == 0 || NativeMethods.GetWindowThreadProcessId(owner, out uint processId) == 0)
+        {
+            return null;
+        }
+
+        fromThisApp = processId == Environment.ProcessId;
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById((int)processId);
+            return process.ProcessName;
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null;
         }
     }
 
@@ -155,7 +201,9 @@ internal sealed class TrayApp : ApplicationContext
 
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(new ToolStripMenuItem("Clear history", null, (_, _) => _history.Clear()) { Enabled = entries.Count > 0 });
-        _menu.Items.Add(new ToolStripMenuItem("Pause history", null, (_, _) => TogglePause()) { Checked = _paused });
+        string pause = _settings.LogCopiedText ? "Pause history and logging" : "Pause history";
+        _menu.Items.Add(new ToolStripMenuItem(pause, null, (_, _) => TogglePause()) { Checked = _paused });
+        _menu.Items.Add(Item("Open log folder", OpenLogFolder));
         _menu.Items.Add(Item("Settings...", ShowSettings));
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(Item("Exit", ExitThread));
@@ -270,11 +318,17 @@ internal sealed class TrayApp : ApplicationContext
         }
     }
 
+    private static void OpenLogFolder()
+    {
+        Directory.CreateDirectory(EventLog.Folder);
+        using var _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(EventLog.Folder) { UseShellExecute = true });
+    }
+
     private void TogglePause()
     {
         _paused = !_paused;
         _icon.Text = _paused ? "Blackglass Clip (paused)" : "Blackglass Clip";
-        EventLog.Write(_paused ? "History paused." : "History resumed.");
+        EventLog.Write(_paused ? "Paused." : "Resumed.");
     }
 
     private void ShowSettings()
@@ -297,6 +351,8 @@ internal sealed class TrayApp : ApplicationContext
             {
                 _settings.Save();
                 _history.Capacity = _settings.HistorySize;
+                EventLog.DeleteFilesOlderThan(_settings.LogDaysKept);
+                EventLog.Write(_settings.LogCopiedText ? "Settings saved. Copied text is being logged." : "Settings saved. Copied text is not being logged.");
             }
 
             _settingsForm.Dispose();

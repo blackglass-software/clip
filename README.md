@@ -21,8 +21,10 @@ Windows has its own clipboard history, and it is good. Clip is for what it does 
 
 - **The history is kept in memory only.** Nothing you copy is written to disk, and it is gone when the app closes.
 - **Password managers are respected.** A copy that a program marks as not for clipboard histories, as password managers do, is never recorded.
-- **The log records events, never content.** It says that the app started or that a hotkey was taken, not what was copied.
-- **Pause history** from the menu whenever you want nothing recorded.
+- **The log records events, not content, unless you ask for more.** Out of the box it says that the app started or that a hotkey was taken, never what was copied.
+- **Logging what you copy is your choice.** Switch it on in Settings and the text of each copy is added to the log, with the program it came from, so you can find something you copied last week. It is off by default and asks before it turns on, because the log is a plain text file: a password copied from a program that does not mark it as private would be written there. You can list programs whose copies are never logged, and log files are deleted after 30 days, or a number you choose.
+- **Pause** from the menu whenever you want nothing recorded or logged.
+- **The log opens in [Blackglass Trace](https://github.com/blackglass-software/trace)** or any CMTrace-format viewer. Filter on the component `Copy` to see only what was copied.
 - **No telemetry.** The app does not use the network at all.
 
 ## Using it

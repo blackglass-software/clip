@@ -23,6 +23,15 @@ internal sealed class Settings
     /// <summary>The hotkey that types the clipboard as key presses. Empty for none.</summary>
     public string TypeHotkey { get; set; } = string.Empty;
 
+    /// <summary>True to write the text of each copy to the log. Off unless the user switches it on.</summary>
+    public bool LogCopiedText { get; set; }
+
+    /// <summary>Log files older than this many days are deleted.</summary>
+    public int LogDaysKept { get; set; } = CopyLog.DefaultDaysKept;
+
+    /// <summary>Programs whose copies are never written to the log, by name, such as "KeePass".</summary>
+    public List<string> NeverLogPrograms { get; set; } = [];
+
     public static string Folder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Blackglass",
@@ -43,6 +52,8 @@ internal sealed class Settings
         }
 
         settings.HistorySize = Math.Clamp(settings.HistorySize, ClipHistory.MinCapacity, ClipHistory.MaxCapacity);
+        settings.LogDaysKept = Math.Clamp(settings.LogDaysKept, CopyLog.MinDaysKept, CopyLog.MaxDaysKept);
+        settings.NeverLogPrograms = CopyLog.CleanList(settings.NeverLogPrograms ?? []);
         settings.PlainTextHotkey ??= string.Empty;
         settings.TypeHotkey ??= string.Empty;
         return settings;
