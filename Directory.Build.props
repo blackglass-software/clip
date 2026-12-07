@@ -16,6 +16,7 @@
     <Authors>Blackglass Software</Authors>
     <Copyright>Copyright (c) 2026 Blackglass Software</Copyright>
     <VersionPrefix>0.1.0</VersionPrefix>
+    <RepositoryUrl>https://github.com/blackglass-software/clip</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 

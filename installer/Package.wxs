@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Package.wxs -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <!-- The UpgradeCode never changes: it is how a new version finds and replaces an old one. -->
+  <Package Name="Blackglass Clip"
+           Manufacturer="Blackglass Software"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="E9DC0856-71E7-4AB9-8E1F-0CE4536C9A17"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <SummaryInformation Description="Blackglass Clip clipboard tool" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Blackglass Clip is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="..\src\Blackglass.Clip\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/blackglass-software/clip" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/blackglass-software/clip/issues" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!--
+      The app sits in the notification area for as long as the user is signed in, so it is nearly
+      always running when a new version or a removal arrives. It is asked to close, and ended if
+      it does not, so its files are never left waiting for a restart of the PC. It holds nothing
+      that needs saving.
+    -->
+    <util:CloseApplication Id="CloseClip" Target="BlackglassClip.exe" CloseMessage="yes"
+                           RebootPrompt="no" TerminateProcess="0" Timeout="3" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="CompanyFolder" Name="Blackglass">
+        <Directory Id="INSTALLFOLDER" Name="Clip" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Blackglass Clip">
+      <ComponentRef Id="Application" />
+    </Feature>
+
+    <Component Id="Application" Directory="INSTALLFOLDER" Guid="5699E65B-62F0-4E4D-A14B-6CE9DE65EDC3" Bitness="always64">
+      <File Id="ClipExe" Source="$(var.PublishDir)BlackglassClip.exe" KeyPath="yes">
+        <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Blackglass Clip"
+                  Description="Clipboard history and clean-up in the notification area" WorkingDirectory="INSTALLFOLDER" Advertise="no" />
+      </File>
+
+      <!-- Lets "BlackglassClip" be typed into Run or a command prompt. -->
+      <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\BlackglassClip.exe">
+        <RegistryValue Type="string" Value="[#ClipExe]" />
+      </RegistryKey>
+    </Component>
+
+  </Package>
+</Wix>

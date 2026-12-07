@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to Blackglass Clip are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
+
+## 0.1.0
+
+The first release.
+
+### Clipboard history
+
+- A history of the last copies, text and pictures, in a menu on the notification area icon. Clicking one puts it back on the clipboard.
+- Copying something again moves it to the top instead of adding it twice.
+- The history is kept in memory only and is gone when the app closes.
+- Copies that a program marks as not for clipboard histories, as password managers do, are never recorded.
+- Pause, for when nothing should be recorded.
+
+### Working on what was copied
+
+- Make plain text, from the menu or with a hotkey, which can paste in the same press.
+- Change case: lower case, UPPER CASE and Proper Case.
+- Turn a SharePoint or Teams sharing link into the plain address of the file, and unwrap an Outlook Safe Links address.
+- Replace en dashes, em dashes and their look-alikes with hyphens.
+- Type the clipboard as key presses, for consoles and remote sessions that refuse a paste.
+
+### Settings and the log
+
+- No hotkeys are taken until they are chosen in Settings.
+- A CMTrace-format log of what the app does, which opens in Blackglass Trace.
+- Logging the text of each copy is an option that is off by default and warns before it turns on, with a list of programs whose copies are never logged and a limit on how long log files are kept.
+
+### Installing
+
+- A per-machine MSI with no prompts, suitable for Intune and Configuration Manager. A newer version replaces an older one while the app is running, with no restart.
+- A portable zip that needs no installation.
+- The .NET runtime is built in, so nothing else needs installing first.
+
+### Known limitations
+
+- The release files are not yet code signed. Windows may show a SmartScreen prompt for a downloaded file, and a PC with Smart App Control switched on will refuse to run it.
+- x64 only.

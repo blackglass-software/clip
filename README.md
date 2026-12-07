@@ -2,7 +2,7 @@
 
 A small clipboard tool for Windows that lives in the notification area: a history of what you copied, one click away, with the clean-up jobs that copied text so often needs.
 
-> **Status: pre-release.** The app works and is tested, but there is no published release or installer yet and the builds are not yet code signed.
+> **Status: pre-release.** The app works and is tested, but there is no published release yet and the builds are not yet code signed.
 
 ## What it does
 
@@ -37,6 +37,31 @@ Windows has its own clipboard history, and it is good. Clip is for what it does 
 | Type into a console | Choose "Type the clipboard", click where the text should go, and wait three seconds. Or give it a hotkey. |
 | Start with Windows | Tick "Start Blackglass Clip when I sign in" in Settings. |
 
+## Installing
+
+Windows 10 or Windows 11, x64. Nothing else needs installing first: the .NET runtime is built in.
+
+### MSI
+
+The installer is per-machine and has no prompts, so it suits Intune, Configuration Manager and similar tools as it is.
+
+```
+msiexec /i BlackglassClip-<version>-x64.msi /qn
+msiexec /x BlackglassClip-<version>-x64.msi /qn
+```
+
+It installs to `C:\Program Files\Blackglass\Clip` and adds a Start menu shortcut. It does not start the app or set it to start with Windows: each user starts it from the Start menu and can tick "Start Blackglass Clip when I sign in" in Settings.
+
+Installing a newer version replaces the older one, with no restart. The app is closed if it is running, and is started again from the Start menu or at the next sign-in.
+
+### Portable
+
+Unzip the portable zip anywhere and run `BlackglassClip.exe`. It makes no changes outside its own folder apart from its settings and its log.
+
+### Settings and log
+
+Each user's settings are in `%LocalAppData%\Blackglass\Clip\settings.json`, and the log is in the `Logs` folder beside it. Deleting the settings file resets them.
+
 ## Building
 
 Needs the .NET 10 SDK on Windows.
@@ -45,6 +70,8 @@ Needs the .NET 10 SDK on Windows.
 dotnet build Clip.slnx
 dotnet test Clip.slnx
 ```
+
+`build\build-release.ps1` makes the MSI and the portable zip in `artifacts\release`.
 
 The tests in `Blackglass.Clip.Tests` use the real clipboard of the session they run in, and put back the text that was on it.
 
