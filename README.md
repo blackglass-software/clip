@@ -2,6 +2,11 @@
 
 A small clipboard tool for Windows that lives in the notification area: a history of what you copied, one click away, with the clean-up jobs that copied text so often needs.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/clip-menu-dark.png">
+  <img alt="The Blackglass Clip menu, with six earlier copies above the clean-up actions" src="docs/images/clip-menu-light.png">
+</picture>
+
 > **Status: pre-release.** The app works and is tested, but there is no published release yet and the builds are not yet code signed.
 
 ## What it does
