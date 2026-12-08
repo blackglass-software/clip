@@ -33,7 +33,7 @@ internal static unsafe class NativeClipboard
     private static readonly uint ExcludeFromMonitors = NativeMethods.RegisterClipboardFormat("ExcludeClipboardContentFromMonitorProcessing");
     private static readonly uint CanIncludeInHistory = NativeMethods.RegisterClipboardFormat("CanIncludeInClipboardHistory");
 
-    public static ClipboardRead Read(nint owner, out ClipEntry? entry)
+    public static ClipboardRead Read(nint owner, out ClipEntry? entry, bool ignoreExclusion = false)
     {
         entry = null;
         if (!Open(owner))
@@ -43,7 +43,7 @@ internal static unsafe class NativeClipboard
 
         try
         {
-            if (IsExcluded())
+            if (!ignoreExclusion && IsExcluded())
             {
                 return ClipboardRead.Excluded;
             }

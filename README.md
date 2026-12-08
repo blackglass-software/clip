@@ -26,6 +26,7 @@ Windows has its own clipboard history, and it is good. Clip is for what it does 
 
 - **The history is kept in memory only.** Nothing you copy is written to disk, and it is gone when the app closes.
 - **Password managers are respected.** A copy that a program marks as not for clipboard histories, as password managers do, is never recorded.
+- **You can overrule that for programs you name.** Some programs mark everything they copy that way, such as a remote desktop client passing on what you copied in the remote session. List a program in Settings under "Always keep copies from these programs" and its copies are kept, and logged if you have that switched on. The list is empty unless you add to it.
 - **The log records events, not content, unless you ask for more.** Out of the box it says that the app started or that a hotkey was taken, never what was copied.
 - **Logging what you copy is your choice.** Switch it on in Settings and the text of each copy is added to the log, with the program it came from, so you can find something you copied last week. It is off by default and asks before it turns on, because the log is a plain text file: a password copied from a program that does not mark it as private would be written there. You can list programs whose copies are never logged, and log files are deleted after 30 days, or a number you choose.
 - **Pause** from the menu whenever you want nothing recorded or logged.
@@ -60,7 +61,9 @@ msiexec /i BlackglassClip-<version>-x64.msi /qn
 msiexec /x BlackglassClip-<version>-x64.msi /qn
 ```
 
-It installs to `C:\Program Files\Blackglass\Clip` and adds a Start menu shortcut. It does not start the app or set it to start with Windows: each user starts it from the Start menu and can tick "Start Blackglass Clip when I sign in" in Settings.
+It installs to `C:\Program Files\Blackglass\Clip` and adds a Start menu shortcut. Run silently, it does not start the app or set it to start with Windows: each user starts it from the Start menu and can tick "Start Blackglass Clip when I sign in" in Settings.
+
+Run by double-clicking, it asks no questions and ends on a screen that says it has finished, with a tick box to start Blackglass Clip.
 
 Installing a newer version replaces the older one, with no restart. The app is closed if it is running, and is started again from the Start menu or at the next sign-in.
 

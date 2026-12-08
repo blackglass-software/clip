@@ -122,7 +122,9 @@ internal sealed class TrayApp : ApplicationContext
         }
 
         string? source = SourceProgram(out bool fromThisApp);
-        switch (NativeClipboard.Read(_watcher.Handle, out ClipEntry? entry))
+        // The user can list programs whose request to be left out is not honoured.
+        bool keepAnyway = CopyLog.IsListed(_settings.AlwaysKeepPrograms, source);
+        switch (NativeClipboard.Read(_watcher.Handle, out ClipEntry? entry, ignoreExclusion: keepAnyway))
         {
             case ClipboardRead.Entry:
                 _history.Add(entry!);

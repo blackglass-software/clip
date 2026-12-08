@@ -19,6 +19,8 @@
   <ItemGroup>
     <!-- Closes the running app before its files are replaced or removed. -->
     <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+    <!-- The progress and finish screens shown when the installer is run by hand. -->
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
   </ItemGroup>
 
 </Project>

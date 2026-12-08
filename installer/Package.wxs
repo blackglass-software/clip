@@ -29,6 +29,55 @@
     <util:CloseApplication Id="CloseClip" Target="BlackglassClip.exe" CloseMessage="yes"
                            RebootPrompt="no" TerminateProcess="0" Timeout="3" />
 
+    <!--
+      Windows Installer looks for files in use before the step above runs, and when run by hand it
+      stops to ask whether to close the app. Ending the app first means it finds nothing and asks
+      nothing. This runs as whoever started the installer; if that is not enough to end the app,
+      the step above still does it.
+    -->
+    <SetProperty Id="WixQuietExecCmdLine" Value="&quot;[System64Folder]taskkill.exe&quot; /im BlackglassClip.exe /f"
+                 Before="EndRunningApp" Sequence="execute" />
+    <CustomAction Id="EndRunningApp" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="immediate" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="EndRunningApp" Before="InstallValidate" />
+    </InstallExecuteSequence>
+
+    <!--
+      Run by hand, the installer asks nothing, shows its progress, and ends on a screen that says
+      it has finished, with a tick box to start the app. Windows Installer shows none of this for
+      the silent switches (/qn, /qb), so a deployment tool sees no screen and the app is not started.
+    -->
+    <UI Id="FinishScreenOnly">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <!-- Windows Installer fails with error 2803 if it wants one of these two and it is missing. -->
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="ExitDialog" />
+
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApplication"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+    <UIRef Id="WixUI_Common" />
+    <!-- Drawn by build\make-installer-art.ps1. -->
+    <WixVariable Id="WixUIBannerBmp" Value="banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="dialog.bmp" />
+
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start Blackglass Clip" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <!-- Started from the finish screen, so it runs as the person installing, not as the installer service. -->
+    <Property Id="WixShellExecTarget" Value="[#ClipExe]" />
+    <CustomAction Id="LaunchApplication" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" />
+
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="CompanyFolder" Name="Blackglass">
         <Directory Id="INSTALLFOLDER" Name="Clip" />

@@ -14,6 +14,7 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _logCopiedText = new() { Text = "Also write the text I copy to the log", AutoSize = true };
     private readonly NumericUpDown _logDaysKept = new() { Minimum = CopyLog.MinDaysKept, Maximum = CopyLog.MaxDaysKept, Width = 70 };
     private readonly TextBox _neverLog = new() { Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical, Width = 170, Height = 62 };
+    private readonly TextBox _alwaysKeep = new() { Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical, Width = 170, Height = 62 };
 
     public SettingsForm(Settings settings)
     {
@@ -55,13 +56,14 @@ internal sealed class SettingsForm : Form
         layout.SetColumnSpan(_pasteAfter, 2);
         layout.Controls.Add(_startAtSignIn);
         layout.SetColumnSpan(_startAtSignIn, 2);
+        AddRow(layout, "Always keep copies from these programs,\neven when they ask to be left out\n(one name on each line, such as msrdc):", _alwaysKeep);
 
         var logHeading = new Label { Text = "Log", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 16, 3, 4) };
         layout.Controls.Add(logHeading);
         layout.SetColumnSpan(logHeading, 2);
         var logNote = new Label
         {
-            Text = "The log always records what the app does. Copies that password managers\nmark as private are never logged, and nothing is logged while paused.",
+            Text = "The log always records what the app does. Copies that programs mark as\nprivate are never logged, unless the program is in the list above, and\nnothing is logged while paused.",
             AutoSize = true,
             ForeColor = SystemColors.GrayText,
             Margin = new Padding(3, 0, 3, 6),
@@ -98,6 +100,7 @@ internal sealed class SettingsForm : Form
         _logCopiedText.Checked = settings.LogCopiedText;
         _logDaysKept.Value = settings.LogDaysKept;
         _neverLog.Lines = [.. settings.NeverLogPrograms];
+        _alwaysKeep.Lines = [.. settings.AlwaysKeepPrograms];
         _logCopiedText.Click += (_, _) => ConfirmLogging();
     }
 
@@ -139,6 +142,7 @@ internal sealed class SettingsForm : Form
         _settings.LogCopiedText = _logCopiedText.Checked;
         _settings.LogDaysKept = (int)_logDaysKept.Value;
         _settings.NeverLogPrograms = CopyLog.CleanList(_neverLog.Lines);
+        _settings.AlwaysKeepPrograms = CopyLog.CleanList(_alwaysKeep.Lines);
         if (_settings.TypeHotkey.Length > 0 && _settings.TypeHotkey == _settings.PlainTextHotkey)
         {
             _settings.TypeHotkey = string.Empty;

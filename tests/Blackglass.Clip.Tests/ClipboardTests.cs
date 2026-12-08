@@ -94,6 +94,18 @@ public sealed class ClipboardTests : IDisposable
     }
 
     [Fact]
+    public void A_marked_copy_is_kept_when_the_mark_is_to_be_ignored()
+    {
+        var data = new DataObject();
+        data.SetData(DataFormats.UnicodeText, "from a listed program");
+        data.SetData("ExcludeClipboardContentFromMonitorProcessing", new MemoryStream(BitConverter.GetBytes(1)));
+        RunOnStaThread(() => Clipboard.SetDataObject(data, copy: true));
+
+        Assert.Equal(ClipboardRead.Entry, NativeClipboard.Read(_window.Handle, out ClipEntry? entry, ignoreExclusion: true));
+        Assert.Equal("from a listed program", entry!.Text);
+    }
+
+    [Fact]
     public void A_copy_marked_as_allowed_in_histories_is_kept()
     {
         var data = new DataObject();

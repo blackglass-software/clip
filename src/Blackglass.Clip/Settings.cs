@@ -32,6 +32,12 @@ internal sealed class Settings
     /// <summary>Programs whose copies are never written to the log, by name, such as "KeePass".</summary>
     public List<string> NeverLogPrograms { get; set; } = [];
 
+    /// <summary>
+    /// Programs whose copies are kept even when the program asks for them to be left out, by name,
+    /// such as "msrdc". Empty unless the user adds to it.
+    /// </summary>
+    public List<string> AlwaysKeepPrograms { get; set; } = [];
+
     public static string Folder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Blackglass",
@@ -54,6 +60,7 @@ internal sealed class Settings
         settings.HistorySize = Math.Clamp(settings.HistorySize, ClipHistory.MinCapacity, ClipHistory.MaxCapacity);
         settings.LogDaysKept = Math.Clamp(settings.LogDaysKept, CopyLog.MinDaysKept, CopyLog.MaxDaysKept);
         settings.NeverLogPrograms = CopyLog.CleanList(settings.NeverLogPrograms ?? []);
+        settings.AlwaysKeepPrograms = CopyLog.CleanList(settings.AlwaysKeepPrograms ?? []);
         settings.PlainTextHotkey ??= string.Empty;
         settings.TypeHotkey ??= string.Empty;
         return settings;
