@@ -4,6 +4,8 @@
     <OutputName>BlackglassClip-$(VersionPrefix)-x64</OutputName>
     <OutputType>Package</OutputType>
     <InstallerPlatform>x64</InstallerPlatform>
+    <!-- One language, with the wording in Package.en-us.wxl. The MSI is built into bin\Release\en-US. -->
+    <Cultures>en-US</Cultures>
     <!-- The folder holding the published application. build\build-release.ps1 fills it. -->
     <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish\win-x64\</PublishDir>
     <DefineConstants>ProductVersion=$(VersionPrefix);PublishDir=$(PublishDir)</DefineConstants>
