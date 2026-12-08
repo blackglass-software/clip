@@ -34,8 +34,13 @@
       stops to ask whether to close the app. Ending the app first means it finds nothing and asks
       nothing. This runs as whoever started the installer; if that is not enough to end the app,
       the step above still does it.
+
+      Windows needs a moment to let go of an ended program's file. Without the wait, the check
+      still finds it, and on a PC where Restart Manager is switched off by policy that check
+      can take over a minute. There is no wait when the app was not running.
     -->
-    <SetProperty Id="WixQuietExecCmdLine" Value="&quot;[System64Folder]taskkill.exe&quot; /im BlackglassClip.exe /f"
+    <SetProperty Id="WixQuietExecCmdLine"
+                 Value="&quot;[System64Folder]cmd.exe&quot; /c &quot;&quot;[System64Folder]taskkill.exe&quot; /im BlackglassClip.exe /f &amp;&amp; &quot;[System64Folder]waitfor.exe&quot; /t 2 BlackglassClipEnded&quot;"
                  Before="EndRunningApp" Sequence="execute" />
     <CustomAction Id="EndRunningApp" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="immediate" Return="ignore" />
     <InstallExecuteSequence>

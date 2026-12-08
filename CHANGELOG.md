@@ -6,6 +6,7 @@ All notable changes to Blackglass Clip are recorded here. Versions follow [Seman
 
 - A list in Settings of programs whose copies are always kept, even when the program asks for them to be left out. Useful for a remote desktop client, which marks everything copied in the remote session that way.
 - The installer now ends on a screen that says it has finished, with a tick box to start Blackglass Clip. A silent install shows nothing and does not start the app.
+- Installing over, or removing, a running copy no longer pauses for a minute or more on "Validating install" on PCs where Restart Manager is switched off by policy.
 - The menu now opens above the taskbar instead of over it.
 - When a copy is left out of the history because its program asked for that, the log now names the program.
 
