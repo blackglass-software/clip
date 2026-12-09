@@ -137,7 +137,7 @@ internal sealed class TrayApp : ApplicationContext
             case ClipboardRead.Excluded:
                 EventLog.Write(
                     source is null
-                        ? "A copy was left out of the history because the program that made it asked for that."
+                        ? "A copy was left out of the history because the program that made it asked for that." + UnnamedCopyDetail()
                         : $"A copy from {source} was left out of the history because the program asked for that.",
                     EventLog.Information,
                     context: source ?? string.Empty);
@@ -168,12 +168,32 @@ internal sealed class TrayApp : ApplicationContext
     {
         fromThisApp = false;
         nint owner = NativeMethods.GetClipboardOwner();
-        if (owner == 0 || NativeMethods.GetWindowThreadProcessId(owner, out uint processId) == 0)
+        string? name = ProgramOfWindow(owner, out uint processId);
+        fromThisApp = name is not null && processId == Environment.ProcessId;
+        return name;
+    }
+
+    /// <summary>
+    /// What can be said about a copy that Windows names no program for: the program whose window
+    /// was in front, which is likely but not certain to be the one, and the kinds of content.
+    /// </summary>
+    private static string UnnamedCopyDetail()
+    {
+        string? front = ProgramOfWindow(NativeMethods.GetForegroundWindow(), out _);
+        string formats = NativeClipboard.DescribeFormats();
+        return " Windows did not say which program it was"
+            + (front is null ? "." : $"; {front} was in front.")
+            + (formats.Length == 0 ? string.Empty : $" It held: {formats}.");
+    }
+
+    private static string? ProgramOfWindow(nint window, out uint processId)
+    {
+        processId = 0;
+        if (window == 0 || NativeMethods.GetWindowThreadProcessId(window, out processId) == 0)
         {
             return null;
         }
 
-        fromThisApp = processId == Environment.ProcessId;
         try
         {
             using var process = System.Diagnostics.Process.GetProcessById((int)processId);

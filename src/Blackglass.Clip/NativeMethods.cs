@@ -106,6 +106,16 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32.dll")]
     public static partial uint GetWindowThreadProcessId(nint window, out uint processId);
 
+    [LibraryImport("user32.dll")]
+    public static partial nint GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetUpdatedClipboardFormats(uint* formats, uint count, out uint written);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetClipboardFormatNameW")]
+    public static partial int GetClipboardFormatName(uint format, char* name, int maxCharacters);
+
     [LibraryImport("user32.dll", EntryPoint = "RegisterClipboardFormatW", StringMarshalling = StringMarshalling.Utf16)]
     public static partial uint RegisterClipboardFormat(string name);
 

@@ -164,6 +164,46 @@ internal static unsafe class NativeClipboard
         return false;
     }
 
+    /// <summary>
+    /// The names of the kinds of content on the clipboard, for the log. The standard kinds, which
+    /// have no name of their own in Windows, are given by number.
+    /// </summary>
+    public static string DescribeFormats()
+    {
+        const int MaxFormats = 64;
+        uint* formats = stackalloc uint[MaxFormats];
+        if (!NativeMethods.GetUpdatedClipboardFormats(formats, MaxFormats, out uint count) || count == 0)
+        {
+            return string.Empty;
+        }
+
+        const int MaxName = 128;
+        char* name = stackalloc char[MaxName];
+        var names = new List<string>((int)count);
+        for (int i = 0; i < count; i++)
+        {
+            int length = NativeMethods.GetClipboardFormatName(formats[i], name, MaxName);
+            names.Add(length > 0 ? new string(name, 0, length) : StandardFormatName(formats[i]));
+        }
+
+        return string.Join(", ", names);
+    }
+
+    private static string StandardFormatName(uint format) => format switch
+    {
+        1 => "text",
+        2 => "bitmap",
+        3 => "metafile picture",
+        7 => "OEM text",
+        8 => "device-independent bitmap",
+        13 => "Unicode text",
+        14 => "enhanced metafile",
+        15 => "files",
+        16 => "locale",
+        17 => "bitmap version 5",
+        _ => $"format {format}",
+    };
+
     private static bool IsExcluded()
     {
         if (NativeMethods.IsClipboardFormatAvailable(ExcludeFromMonitors))
