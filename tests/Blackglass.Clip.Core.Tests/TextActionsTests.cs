@@ -22,6 +22,34 @@ public class TextActionsTests
         Assert.Equal("a-b-c-d-e-f-g-h", TextActions.DashesToHyphens("a\u2010b\u2011c\u2012d\u2013e\u2014f\u2015g\u2212h"));
     }
 
+    [Theory]
+    [InlineData(" server01 ", "server01")]
+    [InlineData("\t server01\r\n", "server01")]
+    [InlineData("server01", "server01")]
+    [InlineData("   ", "")]
+    public void Trimming_removes_space_from_both_ends(string input, string expected)
+    {
+        Assert.Equal(expected, TextActions.TrimSpaces(input));
+    }
+
+    [Fact]
+    public void Trimming_leaves_the_lines_inside_alone()
+    {
+        Assert.Equal("one  \r\n    two", TextActions.TrimSpaces("  one  \r\n    two \r\n"));
+    }
+
+    [Fact]
+    public void Snippets_are_tidied_without_blanks_or_repeats()
+    {
+        Assert.Equal(["first", "second one"], Snippets.Clean(["  first ", "", "second one", "first", "   "]));
+    }
+
+    [Fact]
+    public void Snippets_stop_at_the_limit()
+    {
+        Assert.Equal(Snippets.MaxCount, Snippets.Clean(Enumerable.Range(1, Snippets.MaxCount + 5).Select(i => $"snippet {i}")).Count);
+    }
+
     [Fact]
     public void Dash_clean_up_leaves_other_text_alone()
     {

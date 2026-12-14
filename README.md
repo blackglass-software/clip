@@ -16,6 +16,8 @@ A small clipboard tool for Windows that lives in the notification area: a histor
 - **Change case.** lower case, UPPER CASE or Proper Case.
 - **Clean up links.** Turn a SharePoint or Teams sharing link into the plain address of the file, and unwrap an Outlook Safe Links address back to the real one.
 - **Dashes to hyphens.** Replace en dashes, em dashes and the other look-alikes with the hyphen on your keyboard.
+- **Trim spaces.** Remove the stray space or line break picked up at the start or end of what you copied.
+- **Snippets.** Keep your own pieces of text, such as an address, a sign-off or a command, and put any of them on the clipboard from the menu. They are kept as plain text in the settings file, so they are not for passwords.
 - **Type the clipboard.** Sends the text as key presses, for virtual machine consoles and remote sessions that refuse a paste. Press `Esc` to stop it.
 
 ## Why not just Win+V?

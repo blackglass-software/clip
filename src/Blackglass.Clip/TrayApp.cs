@@ -239,7 +239,22 @@ internal sealed class TrayApp : ApplicationContext
         cleanUp.DropDownItems.Add(Item("SharePoint or Teams link", CleanSharePointLink));
         cleanUp.DropDownItems.Add(Item("Safe Links address", UnwrapSafeLink));
         cleanUp.DropDownItems.Add(Item("Dashes to hyphens", () => Change(TextActions.DashesToHyphens)));
+        cleanUp.DropDownItems.Add(Item("Trim spaces", () => Change(TextActions.TrimSpaces)));
         _menu.Items.Add(cleanUp);
+
+        var snippets = new ToolStripMenuItem("Snippets");
+        foreach (string snippet in _settings.Snippets)
+        {
+            string label = ClipEntry.FromText(snippet).Label.Replace("&", "&&", StringComparison.Ordinal);
+            snippets.DropDownItems.Add(Item(label, () => PutSnippet(snippet)));
+        }
+
+        if (snippets.DropDownItems.Count == 0)
+        {
+            snippets.DropDownItems.Add(new ToolStripMenuItem("Add your own in Settings") { Enabled = false });
+        }
+
+        _menu.Items.Add(snippets);
 
         _menu.Items.Add(Item($"Type the clipboard in {TypeDelaySeconds} seconds", StartTypeDelay, _settings.TypeHotkey));
 
@@ -272,6 +287,14 @@ internal sealed class TrayApp : ApplicationContext
             ? NativeClipboard.SetImage(_watcher.Handle, entry.Image.Span)
             : NativeClipboard.SetText(_watcher.Handle, entry.Text!);
         if (!done)
+        {
+            Tell("The clipboard is in use by another program. Try again in a moment.");
+        }
+    }
+
+    private void PutSnippet(string snippet)
+    {
+        if (!NativeClipboard.SetText(_watcher.Handle, snippet))
         {
             Tell("The clipboard is in use by another program. Try again in a moment.");
         }

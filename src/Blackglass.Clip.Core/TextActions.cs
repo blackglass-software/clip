@@ -66,6 +66,16 @@ public static class TextActions
     }
 
     /// <summary>
+    /// Removes spaces, tabs and line breaks from the start and the end of the text. Lines inside
+    /// it are left as they are, because the spaces at the start of a line often mean something.
+    /// </summary>
+    public static string TrimSpaces(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return text.Trim();
+    }
+
+    /// <summary>
     /// Turns a sharing link from SharePoint or Teams into the plain address of the file or folder:
     /// the ":x:/r/" style marker and the query string go, and escaped characters such as %20 are
     /// shown as themselves. Returns false when the text is not a SharePoint link.

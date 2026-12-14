@@ -15,6 +15,7 @@ internal sealed class SettingsForm : Form
     private readonly NumericUpDown _logDaysKept = new() { Minimum = CopyLog.MinDaysKept, Maximum = CopyLog.MaxDaysKept, Width = 70 };
     private readonly TextBox _neverLog = new() { Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical, Width = 170, Height = 62 };
     private readonly TextBox _alwaysKeep = new() { Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical, Width = 170, Height = 62 };
+    private readonly TextBox _snippets = new() { Multiline = true, AcceptsReturn = true, WordWrap = false, ScrollBars = ScrollBars.Both, Width = 170, Height = 78 };
 
     public SettingsForm(Settings settings)
     {
@@ -57,6 +58,8 @@ internal sealed class SettingsForm : Form
         layout.Controls.Add(_startAtSignIn);
         layout.SetColumnSpan(_startAtSignIn, 2);
         AddRow(layout, "Always keep copies from these programs,\neven when they ask to be left out\n(one name on each line, such as msrdc):", _alwaysKeep);
+
+        AddRow(layout, "Snippets: your own pieces of text, to put\non the clipboard from the menu (one on\neach line; kept as plain text, so not for\npasswords):", _snippets);
 
         var logHeading = new Label { Text = "Log", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 16, 3, 4) };
         layout.Controls.Add(logHeading);
@@ -101,6 +104,7 @@ internal sealed class SettingsForm : Form
         _logDaysKept.Value = settings.LogDaysKept;
         _neverLog.Lines = [.. settings.NeverLogPrograms];
         _alwaysKeep.Lines = [.. settings.AlwaysKeepPrograms];
+        _snippets.Lines = [.. settings.Snippets];
         _logCopiedText.Click += (_, _) => ConfirmLogging();
     }
 
@@ -143,6 +147,7 @@ internal sealed class SettingsForm : Form
         _settings.LogDaysKept = (int)_logDaysKept.Value;
         _settings.NeverLogPrograms = CopyLog.CleanList(_neverLog.Lines);
         _settings.AlwaysKeepPrograms = CopyLog.CleanList(_alwaysKeep.Lines);
+        _settings.Snippets = Snippets.Clean(_snippets.Lines);
         if (_settings.TypeHotkey.Length > 0 && _settings.TypeHotkey == _settings.PlainTextHotkey)
         {
             _settings.TypeHotkey = string.Empty;

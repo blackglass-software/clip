@@ -38,6 +38,9 @@ internal sealed class Settings
     /// </summary>
     public List<string> AlwaysKeepPrograms { get; set; } = [];
 
+    /// <summary>The user's own pieces of text, offered in the menu. Kept here as plain text.</summary>
+    public List<string> Snippets { get; set; } = [];
+
     public static string Folder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Blackglass",
@@ -61,6 +64,7 @@ internal sealed class Settings
         settings.LogDaysKept = Math.Clamp(settings.LogDaysKept, CopyLog.MinDaysKept, CopyLog.MaxDaysKept);
         settings.NeverLogPrograms = CopyLog.CleanList(settings.NeverLogPrograms ?? []);
         settings.AlwaysKeepPrograms = CopyLog.CleanList(settings.AlwaysKeepPrograms ?? []);
+        settings.Snippets = Core.Snippets.Clean(settings.Snippets ?? []);
         settings.PlainTextHotkey ??= string.Empty;
         settings.TypeHotkey ??= string.Empty;
         return settings;
